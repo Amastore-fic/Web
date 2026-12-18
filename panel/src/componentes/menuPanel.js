@@ -6,12 +6,16 @@ export const MENU = {
   ],
   administrador: [
     { a: '/admin/usuarios', texto: 'Usuarios' },
+    { a: '/admin/productos', texto: 'Productos' },
     { a: '/admin/pedidos', texto: 'Pedidos' },
     { a: '/admin/categorias', texto: 'Categorías' },
   ],
 }
 
+MENU.superadmin = MENU.administrador
+
 export const NOMBRE_SECCION = {
   vendedor: 'Vendedores',
   administrador: 'Administración',
+  superadmin: 'Administración',
 }
