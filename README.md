@@ -35,13 +35,34 @@ La primera vez tarda uno o dos minutos porque instala las dependencias dentro de
 
 ### Versión de producción (Nginx)
 
-`Dockerfile` compila las dos apps y las sirve con Nginx en un solo contenedor: la tienda en `/` y el panel en `/panel/`. Es la imagen que se usará en el servidor. Para probarla localmente en `http://localhost:8080`:
+`Dockerfile` compila las dos apps y las sirve con Nginx en un solo contenedor: la tienda en `/` y el panel en `/panel/`. Es la imagen que se usará en el servidor y funciona sola, sin docker-compose:
 
 ```bash
-docker compose --profile produccion up -d --build web
+docker build -t comprasegura/web .
+docker run -p 8080:80 -e API_URL=https://api.mi-dominio/api/v1 comprasegura/web
 ```
 
-La URL de la API queda fija al compilar. Para otro servidor se pasa con `VITE_API_URL`, por ejemplo `docker build --build-arg VITE_API_URL=https://mi-dominio/api/v1 -t comprasegura/web .`
+**La URL de la API se da al arrancar, no al compilar.** Al iniciar, el contenedor genera `config.js` (de la tienda y del panel) con sus variables de entorno ([docker/arranque/40-amastore-config.sh](docker/arranque/40-amastore-config.sh)); `index.html` lo carga antes que la app. Así la misma imagen sirve para cualquier dominio: si cambia, basta con cambiar la variable y recrear el contenedor.
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `API_URL` | — | URL pública de la API, con `/api/v1`. **Obligatoria en producción**: sin ella se usa la URL con la que se compiló (`http://localhost:8000/api/v1`) y el contenedor lo avisa en sus logs |
+| `TIENDA_URL` | `/` | Solo si la tienda queda en otro dominio que el panel |
+| `PANEL_URL` | `/panel/` | Solo si el panel queda en otro dominio que la tienda |
+| `PORT` | `80` | Puerto en el que escucha Nginx dentro del contenedor |
+
+La API debe permitir el dominio de la web en `CORS_ALLOWED_ORIGINS` (ver el README de la API).
+
+`index.html` y `config.js` se sirven sin caché, para que un despliegue nuevo se vea en cuanto se recarga la página; los archivos de `assets/` llevan un hash en el nombre y se cachean un año. La imagen incluye `HEALTHCHECK` y comprime con gzip.
+
+Para probarla localmente con docker-compose (queda en `http://localhost:8080`):
+
+```bash
+cp .env.production.example .env      # y poner API_URL=http://localhost:8000/api/v1
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+En desarrollo `config.js` está vacío (`public/config.js`) y se usan las variables `VITE_` del `.env` de cada app, como siempre.
 
 ## Arrancar sin Docker
 

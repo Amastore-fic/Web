@@ -1,0 +1,25 @@
+name: comprasegura-web
+
+# Produccion: la misma imagen que se construye solo con el Dockerfile (Nginx con la
+# tienda en "/" y el panel en "/panel/"). Sirve como referencia y para probar en local
+# exactamente lo que corre en el servidor.
+#
+#   cp .env.production.example .env      (y llenar API_URL)
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# API_URL se lee al arrancar: si cambia el dominio de la API basta con cambiar la
+# variable y recrear el contenedor, sin volver a compilar.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: comprasegura/web:prod
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    environment:
+      API_URL: ${API_URL:?Falta API_URL en .env (por ejemplo https://api.mi-dominio/api/v1)}
+      TIENDA_URL: ${TIENDA_URL:-}
+      PANEL_URL: ${PANEL_URL:-}
